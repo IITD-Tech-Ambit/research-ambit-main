@@ -19,6 +19,12 @@ const time = (value) => {
     return Number.isFinite(parsed) ? parsed : 0;
 };
 
+const publicPhoto = (url) => {
+    const value = String(url || "").trim();
+    if (!/^https?:\/\//i.test(value)) return "";
+    return value.replace(/^http:\/\/res\.cloudinary\.com\//i, "https://res.cloudinary.com/");
+};
+
 const sessionChanges = (notice) => {
     const changes = summarizeProfileChanges(notice.baseline, notice.latest);
     if (changes.length > 0) return changes;
@@ -56,6 +62,7 @@ export function assembleProfileEditReport(notices, facultyByKerberos) {
             sentAt: iso(notice.sentAt),
             changes,
             noticeName: String(notice.name || "").trim(),
+            photoUrl: publicPhoto(notice.latest?.profile_image_url),
         };
         const existing = grouped.get(kerberos);
         if (existing) existing.sessions.push(session);
@@ -67,15 +74,15 @@ export function assembleProfileEditReport(notices, facultyByKerberos) {
         const named = [...person.sessions].sort(
             (a, b) => time(b.lastChangeAt) - time(a.lastChangeAt),
         ).find((session) => session.noticeName);
-        const sessions = person.sessions
-            .map(({ noticeName, ...session }) => session)
-            .sort((a, b) => time(b.lastChangeAt) - time(a.lastChangeAt));
+        const ordered = [...person.sessions].sort((a, b) => time(b.lastChangeAt) - time(a.lastChangeAt));
+        const sessions = ordered.map(({ noticeName, photoUrl, ...session }) => session);
         const sections = [...new Set(sessions.flatMap((session) => session.changes.map((section) => section.title)))]
             .filter((title) => title !== "Profile");
         return {
             kerberos: person.kerberos,
             name: named?.noticeName || (directory ? facultyDisplayName(directory) : person.kerberos),
             department: directory?.department?.name || "",
+            photoUrl: publicPhoto(directory?.profile_image_url) || ordered[0]?.photoUrl || "",
             editSessions: sessions.length,
             lastChangeAt: sessions[0]?.lastChangeAt || null,
             latestStatus: sessions[0]?.status || "",
