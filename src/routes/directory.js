@@ -1,6 +1,7 @@
 import e from "express"
 import multer from "multer";
 import directory from "../controllers/directoryController.js";
+import { getProfileEditAnalytics } from "../controllers/profileEditAnalytics.js";
 const router = e.Router();
 
 // Profile-image uploads land in a temp dir; cloudinary upload + unlink happen in
@@ -17,6 +18,7 @@ router.get("/", directory.getAllFaculties);
 router.get("/search", directory.searchFaculties);
 router.get("/grouped", directory.getFacultiesGroupedByDepartment);
 router.get("/grouped/:departmentId/faculties", directory.getFacultiesForDepartmentGroup);
+router.get("/profile-edits", getProfileEditAnalytics);
 router.get("/by-scopus/:scopusId", directory.getFacultyByScopusId);
 router.post("/by-scopus/batch", directory.resolveFacultiesByScopusIds);
 router.post("/by-kerberos/batch", directory.resolveFacultiesByKerberos);
