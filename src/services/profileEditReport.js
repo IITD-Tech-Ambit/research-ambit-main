@@ -2,6 +2,8 @@ import { facultyDisplayName } from "./profileUpdateEmail.js";
 import { summarizeProfileChanges } from "./profileChangeSummary.js";
 
 const STATUSES = ["pending", "sending", "retry", "sent", "skipped", "failed"];
+const DEFAULT_PAGE_SIZE = 25;
+const MAX_PAGE_SIZE = 100;
 
 const COVERAGE =
     "A row is a faculty member who saved their own profile while profile-update email was enabled. Edits made by a superadmin are not included. A notice is kept for one year after the email is sent. Phone numbers, email addresses, and the text they wrote are not in this response.";
@@ -100,5 +102,32 @@ export function assembleProfileEditReport(notices, facultyByKerberos) {
             sectionCounts,
         },
         faculty,
+    };
+}
+
+const boundedInt = (value, fallback, min, max) => {
+    const parsed = Number.parseInt(String(value ?? ""), 10);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.min(max, Math.max(min, parsed));
+};
+
+const matchesQuery = (person, needle) =>
+    [person.name, person.kerberos, person.department, ...(person.sections || [])]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle);
+
+export function paginateProfileEditReport(report, query = {}) {
+    const limit = boundedInt(query.limit, DEFAULT_PAGE_SIZE, 1, MAX_PAGE_SIZE);
+    const needle = String(query.q || "").trim().toLowerCase();
+    const matched = needle ? report.faculty.filter((person) => matchesQuery(person, needle)) : report.faculty;
+    const total = matched.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(boundedInt(query.page, 1, 1, 1_000_000), totalPages);
+    const start = (page - 1) * limit;
+    return {
+        ...report,
+        pagination: { page, limit, total, totalPages, q: needle },
+        faculty: matched.slice(start, start + limit),
     };
 }

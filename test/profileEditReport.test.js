@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { summarizeProfileChanges } from "../src/services/profileChangeSummary.js";
-import { assembleProfileEditReport } from "../src/services/profileEditReport.js";
+import { assembleProfileEditReport, paginateProfileEditReport } from "../src/services/profileEditReport.js";
 
 const before = {
     title: "Prof.",
@@ -92,4 +92,30 @@ test("report counts distinct faculty, orders sessions, and ignores a blank kerbe
     const photo = report.summary.sectionCounts.find((section) => section.title === "Profile photo");
     assert.deepEqual(photo, { title: "Profile photo", sessions: 2, faculty: 2 });
     assert.equal(report.faculty[0].kerberos, "ravi");
+});
+
+test("pagination keeps full totals and returns one page of people", () => {
+    const faculty = ["asha", "ravi", "noor"].map((kerberos, index) => ({
+        kerberos,
+        name: kerberos,
+        department: index === 1 ? "Computer Science" : "Design",
+        sections: ["Profile photo"],
+        sessions: [],
+        editSessions: 1,
+        lastChangeAt: null,
+        latestStatus: "sent",
+    }));
+    const full = {
+        summary: { facultyCount: 3, editSessions: 3 },
+        faculty,
+    };
+    const page = paginateProfileEditReport(full, { page: "2", limit: "1" });
+    assert.equal(page.summary.facultyCount, 3);
+    assert.deepEqual(page.pagination, { page: 2, limit: 1, total: 3, totalPages: 3, q: "" });
+    assert.deepEqual(page.faculty.map((person) => person.kerberos), ["ravi"]);
+
+    const searched = paginateProfileEditReport(full, { q: "computer", limit: "25" });
+    assert.equal(searched.pagination.total, 1);
+    assert.equal(searched.faculty[0].kerberos, "ravi");
+    assert.equal(paginateProfileEditReport(full, { page: "99", limit: "1" }).pagination.page, 3);
 });
