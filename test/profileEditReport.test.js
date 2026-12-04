@@ -83,6 +83,8 @@ test("report counts distinct faculty, orders sessions, and ignores a blank kerbe
     assert.equal(ravi.name, "Dr. Ravi Iyer");
     assert.equal(ravi.department, "Computer Science");
     assert.equal(ravi.latestStatus, "pending");
+    assert.equal(ravi.photoUrl, "https://cdn.example.org/new.jpg");
+    assert.equal(ravi.sessions.some((session) => "photoUrl" in session), false);
     assert.equal(ravi.sessions[0].status, "pending");
     assert.equal(ravi.sessions[1].changes[0].items[0], "No net change remained in this session.");
     assert.equal(JSON.stringify(ravi).includes("123"), false);

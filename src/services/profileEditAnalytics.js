@@ -8,7 +8,7 @@ async function facultyByKerberos(kerberosIds) {
     const docs = await Faculty.find({
         $or: kerberosIds.map((kerberos) => ({ email: new RegExp(`^${escapeRegex(kerberos)}@`, "i") })),
     })
-        .select("email title firstName lastName department")
+        .select("email title firstName lastName department profile_image_url")
         .populate("department", "name")
         .lean();
     const byKerberos = new Map();
