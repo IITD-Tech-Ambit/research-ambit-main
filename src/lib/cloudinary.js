@@ -22,7 +22,7 @@ const uploadToCloudinary = async (localFilePath, folder) => {
 
         const agent = cloudinaryAgent();
         const response = await cloudinary.uploader.upload(localFilePath, {
-            resource_type: "auto",
+            resource_type: "image",
             folder: folder,
             ...(agent ? { agent } : {})
         });

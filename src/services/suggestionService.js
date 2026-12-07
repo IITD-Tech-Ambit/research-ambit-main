@@ -9,9 +9,27 @@ import Suggestion, { CATEGORIES } from '../models/suggestion.js';
 import { ValidationError } from '../lib/customErrors.js';
 import { sendSuggestionEmail } from '../utils/mailer.js';
 import { uploadToCloudinary } from '../lib/cloudinary.js';
+import { IMAGE_TYPE_MESSAGE, imageMimeTypeAt } from '../lib/imageBytes.js';
 import fs from 'fs';
 
+const unlinkQuiet = (filePath) => {
+    if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+};
+
 export const createSuggestion = async ({ name, email, category, message, screenshotPath } = {}) => {
+    if (screenshotPath) {
+        let detected = null;
+        try {
+            detected = imageMimeTypeAt(screenshotPath);
+        } catch {
+            detected = null;
+        }
+        if (!detected) {
+            unlinkQuiet(screenshotPath);
+            throw new ValidationError('Validation failed', [{ field: 'screenshot', message: IMAGE_TYPE_MESSAGE }]);
+        }
+    }
+
     const errors = [];
 
     if (!category || !CATEGORIES.includes(category)) {
@@ -28,7 +46,7 @@ export const createSuggestion = async ({ name, email, category, message, screens
     }
 
     if (errors.length > 0) {
-        if (screenshotPath) fs.existsSync(screenshotPath) && fs.unlinkSync(screenshotPath);
+        unlinkQuiet(screenshotPath);
         throw new ValidationError('Validation failed', errors);
     }
 

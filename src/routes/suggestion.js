@@ -1,6 +1,8 @@
 import e from 'express';
 import multer from 'multer';
 import suggestion from '../controllers/suggestion.js';
+import { ValidationError } from '../lib/customErrors.js';
+import { IMAGE_TYPE_MESSAGE } from '../lib/imageBytes.js';
 
 const upload = multer({
     dest: 'tmp/',
@@ -10,7 +12,7 @@ const upload = multer({
         if (allowed.includes(file.mimetype)) {
             cb(null, true);
         } else {
-            cb(new Error('Only image files (JPG, PNG, GIF, WebP) are allowed.'));
+            cb(new ValidationError('Validation failed', [{ field: 'screenshot', message: IMAGE_TYPE_MESSAGE }]));
         }
     },
 });
